@@ -1,6 +1,6 @@
 import { artifactPreviewOrientation } from '@microwavedev/backpack-game-core/client-view-model';
 import { RecipeList } from './RecipeList.js';
-import { AchievementBadge } from './AchievementBadge.js';
+import { ActivityFeed } from './ActivityFeed.js';
 import { ArtifactGridBoard } from './ArtifactGridBoard.js';
 import { ArtifactStatSummary } from './ArtifactStatSummary.js';
 
@@ -17,7 +17,7 @@ export const HomeSocialSidebar = {
     'accept-challenge', 'decline-challenge',
     'set-mobile-action-mode', 'switch-panel'
   ],
-  components: { AchievementBadge, ArtifactGridBoard, ArtifactStatSummary, RecipeList },
+  components: { ActivityFeed, ArtifactGridBoard, ArtifactStatSummary, RecipeList },
   methods: {
     inviteText() {
       return this.t.friendInviteText
@@ -198,22 +198,7 @@ export const HomeSocialSidebar = {
           </template>
         </recipe-list>
 
-        <section v-if="!isSettings && !isFriends && !isRecipes" class="home-activity-feed">
-          <template v-if="activityGroups?.length">
-            <section v-for="group in activityGroups" :key="group.label" class="home-activity-group">
-              <h3>{{ group.label }}</h3>
-              <article v-for="item in group.items" :key="item.id" class="home-activity-item" :class="'home-activity-item--' + item.type">
-                <achievement-badge v-if="item.achievement" :achievement="item.achievement" size="small" />
-                <span v-else class="home-activity-dot"></span>
-                <div>
-                  <strong>{{ item.title }}</strong>
-                  <p>{{ item.meta }}</p>
-                </div>
-              </article>
-            </section>
-          </template>
-          <p v-else class="home-empty-hint">{{ t.noNotificationsYet }}</p>
-        </section>
+        <ActivityFeed v-if="!isSettings && !isFriends && !isRecipes" :activity-groups="activityGroups" :t="t" />
       </aside>
       <nav v-if="switcherClass() !== 'home-sidebar-switcher--top'" class="home-sidebar-switcher" :class="switcherClass()" :aria-label="t.settings">
         <button class="home-action-btn home-action-btn--notifications" :class="{ active: panel === 'notifications' }" :aria-label="t.notifications" @click="$emit('switch-panel', 'notifications')">
