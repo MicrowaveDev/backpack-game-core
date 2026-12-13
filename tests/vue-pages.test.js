@@ -161,3 +161,12 @@ test('[vue/pages] alternate replay layout retains battle stage and log selection
   ReplayDetailScreen.methods.selectReplayLogRow.call({ state }, { row: { replayIndex: 3 } });
   assert.equal(state.replayIndex, 3);
 });
+
+test('social and settings panels allow opt-in availability and current row without changing defaults', () => {
+  assert.equal(FriendsScreen.props.canChallenge.default({ id: 'other' }), true);
+  assert.match(FriendsScreen.template, /:disabled="busy \|\| !canChallenge\(friend\)"/);
+  assert.match(FriendsScreen.template, /friends-add-submit" :disabled="busy"/);
+  assert.equal(LeaderboardScreen.props.currentPlayerId.default, null);
+  assert.match(LeaderboardScreen.template, /:aria-current="currentPlayerId != null && currentPlayerId === entry.id/);
+  assert.match(SettingsScreen.template, /setting-save" :disabled="saving"/);
+});

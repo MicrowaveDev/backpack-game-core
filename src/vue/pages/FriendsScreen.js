@@ -1,6 +1,8 @@
 export const FriendsScreen = {
   name: 'FriendsScreen',
   props: {
+    busy: Boolean,
+    canChallenge: { type: Function, default: () => true },
     profile: {
       type: Object,
       default: () => ({})
@@ -105,14 +107,15 @@ export const FriendsScreen = {
         </div>
 
         <form class="friends-add-form" @submit.prevent="$emit('add-friend', $event)">
-          <input name="friendCode" class="friends-add-input" :placeholder="labels.friendCode" />
-          <button class="primary friends-add-submit" type="submit">{{ labels.addFriend }}</button>
+          <input name="friendCode" :aria-label="labels.friendCode" :disabled="busy" class="friends-add-input" :placeholder="labels.friendCode" />
+          <button class="primary friends-add-submit" :disabled="busy" type="submit">{{ labels.addFriend }}</button>
         </form>
       </article>
       <article class="panel">
         <h3>{{ labels.roster }}</h3>
         <template v-if="friends.length">
-          <button v-for="friend in friends" :key="friend.id" class="friend-roster-entry" @click="$emit('challenge-friend', friend.id)">
+          <button v-for="friend in friends" :key="friend.id" class="friend-roster-entry"
+            :disabled="busy || !canChallenge(friend)" @click="$emit('challenge-friend', friend.id)">
             <strong>{{ friend.name }}</strong>
             <span>{{ labels.createChallenge }}</span>
           </button>
