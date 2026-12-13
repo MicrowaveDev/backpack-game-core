@@ -194,7 +194,10 @@ export const ProfileScreen = {
     }
   },
   template: `
-    <section class="profile-screen stack">
+    <slot v-if="$slots.content" name="content" :playerName="playerName" :playerHandle="playerHandle"
+      :shareProfile="shareProfile" :shareState="shareState" :playedCharacters="playedCharacters"
+      :season="seasonSummary" :groups="achievementGroups" :countGroup="groupCountState" />
+    <section v-else class="profile-screen stack">
       <div class="profile-actions">
         <button
           type="button"

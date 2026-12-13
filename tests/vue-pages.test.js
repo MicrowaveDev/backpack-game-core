@@ -139,3 +139,25 @@ test('[vue/pages] friends page delegates provider and browser behavior to adapte
   assert.equal(FriendsScreen.methods.challengeStatusLabel.call(context, 'pending'), 'Waiting');
   assert.equal(FriendsScreen.methods.challengeStatusLabel.call(context, 'unknown'), 'unknown');
 });
+
+test('[vue/pages] profile content can compose the existing earned and locked model', () => {
+  const groups = ProfileScreen.computed.achievementGroups.call({
+    seasonSummary: { seasonName: 'Spring' }, t: {},
+    achievementCatalog: [{ type: 'general', id: 'a' }, { type: 'general', id: 'b' }],
+    earnedAchievementMap: new Map([['b', { earnedAt: 1 }]]),
+    characterGroups: () => []
+  });
+  assert.deepEqual(ProfileScreen.methods.groupCountState(groups[1]), { earned: 1, total: 2, complete: false });
+  assert.deepEqual(groups[1].achievements.map(item => item.earned), [false, true]);
+  assert.match(ProfileScreen.template, /name="content"[\s\S]*:groups="achievementGroups"/);
+  assert.match(ProfileScreen.template, /v-else class="profile-screen/);
+});
+
+test('[vue/pages] alternate replay layout retains battle stage and log selection', () => {
+  assert.ok(ReplayDetailScreen.props.includes('replayLayoutComponent'));
+  assert.match(ReplayDetailScreen.template, /replayLayoutComponent \|\| 'core-replay-screen'/);
+  assert.match(ReplayDetailScreen.template, /#battle-stage/);
+  const state = {};
+  ReplayDetailScreen.methods.selectReplayLogRow.call({ state }, { row: { replayIndex: 3 } });
+  assert.equal(state.replayIndex, 3);
+});

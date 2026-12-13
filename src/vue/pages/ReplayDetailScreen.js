@@ -8,7 +8,7 @@ export const ReplayDetailScreen = {
     'activeReplayState', 'visibleReplayEvents', 'longBattleSpeedBoost',
     'buildReplayFighter', 'getCharacter', 'loadoutStatsText',
     'renderArtifactFigure', 'getArtifact', 'replayDuelComponent',
-    'replaySpeedOptions',
+    'replaySpeedOptions', 'replayLayoutComponent',
     'profileRewardKey', 'progressionRewardKey', 'progressionRewardIcon',
     'getSnapshotCharacterId'
   ],
@@ -232,7 +232,7 @@ export const ReplayDetailScreen = {
     }
   },
   template: `
-    <core-replay-screen
+    <component :is="replayLayoutComponent || 'core-replay-screen'"
       :finished="replayFinished"
       :result-collapsed="resultOverlayCollapsed"
       :toggle-label="overlayToggleLabel"
@@ -282,6 +282,6 @@ export const ReplayDetailScreen = {
           @set-speed="$emit('set-speed', $event)"
         />
       </template>
-    </core-replay-screen>
+    </component>
   `
 };
