@@ -2,6 +2,7 @@ function nonEmptyArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+export { GameDialog } from "./components/GameDialog.js";
 export { AchievementBadge } from './components/AchievementBadge.js';
 export { ArtifactCatalogBrowser } from './components/ArtifactCatalogBrowser.js';
 export { ArtifactGridBoard } from './components/ArtifactGridBoard.js';
