@@ -95,7 +95,23 @@ export function createProfileAssetState({
   };
 }
 
+export function isWindowFrameId(id) {
+  return typeof id === 'string' && /^frame\.[a-zA-Z0-9_.-]+$/.test(id);
+}
+
+export function isWindowFrame(asset) {
+  return asset?.slot === 'window_frame' && asset.targetType === 'profile' && asset.targetId === 'self';
+}
+
+export function isCharacterPortrait(asset) {
+  return asset?.slot === 'portrait' && asset.targetType === 'character' && !isWindowFrameId(asset.assetId) &&
+    typeof asset.targetId === 'string' && asset.targetId.trim() !== '';
+}
+
 export function profileAssetIsFree(asset) {
+  // A zero-cost offer still requires an explicit grant.
+  if (asset?.slot === 'window_frame') return isWindowFrame(asset) && isWindowFrameId(asset.assetId) &&
+    asset.access === 'default' && (asset.price == null || asset.price === 0);
   if (!asset || asset.price === null || asset.price === undefined) return false;
   return Number(asset.price) === 0;
 }
@@ -107,6 +123,7 @@ export function profileAssetIsOwned(asset, state = {}) {
 
 export function validateProfileAssetEquipment({
   asset,
+  playerId,
   instance = null
 } = {}) {
   if (!asset) {
@@ -118,7 +135,8 @@ export function validateProfileAssetEquipment({
     };
   }
   const targetKey = profileAssetTargetKey(asset);
-  if (asset.slot !== 'portrait' || asset.targetType !== 'character') {
+  const frame = isWindowFrame(asset) && isWindowFrameId(asset.assetId);
+  if (!isCharacterPortrait(asset) && !frame) {
     return {
       ok: false,
       issue: profileAssetStateIssue('unsupported_equipment_slot', 'Unsupported asset equipment slot'),
@@ -129,8 +147,11 @@ export function validateProfileAssetEquipment({
   const normalizedInstance = normalizeProfileAssetInstanceRow(instance);
   const instanceMatchesAsset = normalizedInstance &&
     normalizedInstance.status === DEFAULT_PROFILE_ASSET_STATUS &&
-    normalizedInstance.assetId === asset.assetId;
-  if (!profileAssetIsFree(asset) && !instanceMatchesAsset) {
+    normalizedInstance.assetId === asset.assetId &&
+    (!frame || (playerId && normalizedInstance.playerId === playerId &&
+      normalizedInstance.id && instance.status === DEFAULT_PROFILE_ASSET_STATUS));
+  if ((frame && !['default', 'offer', 'owned'].includes(asset.access)) ||
+      (!profileAssetIsFree(asset) && !instanceMatchesAsset)) {
     return {
       ok: false,
       issue: profileAssetStateIssue('asset_not_owned', 'Asset is not owned'),
@@ -138,7 +159,8 @@ export function validateProfileAssetEquipment({
       instance: null
     };
   }
-  const usableInstance = instanceMatchesAsset ? normalizedInstance : null;
+  const usableInstance = instanceMatchesAsset && !(frame && asset.access === 'default')
+    ? normalizedInstance : null;
   return {
     ok: true,
     issue: null,
@@ -184,7 +206,7 @@ export function profileAssetInstanceDraftToRow(draft = {}) {
 }
 
 export function profileAssetAcquisitionSource(asset) {
-  return profileAssetIsFree(asset) ? 'free' : 'direct_purchase';
+  return profileAssetIsFree(asset) || (isWindowFrame(asset) && asset.price === 0) ? 'free' : 'direct_purchase';
 }
 
 export function createProfileAssetPurchaseSpendMutation(asset, {
