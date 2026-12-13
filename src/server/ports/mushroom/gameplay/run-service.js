@@ -571,14 +571,35 @@ async function getGameRun(gameRunId, viewerPlayerId) {
     );
     if (seasonRunResult.rowCount) {
       const seasonRun = seasonRunResult.rows[0];
-      const totalResult = await query(
-        `SELECT COALESCE(SUM(points), 0) AS total_points
-         FROM player_season_runs
-         WHERE player_id = $1 AND season_id = $2 AND created_at <= $3`,
-        [viewerPlayerId, seasonRun.season_id, seasonRun.created_at]
-      );
-      const totalPoints = Math.max(0, Number(totalResult.rows[0]?.total_points || 0));
-      const previousPoints = Math.max(0, totalPoints - Number(seasonRun.points || 0));
+      let totalPoints = 0;
+      let peakPoints = 0;
+      let previousPoints = 0;
+      if (options.readSeasonDeltas) {
+        // Mirror the per-run floor applied by persistSeasonProgress. A sum
+        // alone loses both early penalties at zero and past peaks.
+        const deltas = await options.readSeasonDeltas(viewerPlayerId, seasonRun.season_id, seasonRun.created_at);
+        for (const delta of deltas) {
+          previousPoints = totalPoints;
+          totalPoints = Math.max(0, totalPoints + Number(delta.points));
+          // The latest persisted snapshot also covers imported season progress.
+          if (delta.totalPoints != null) {
+            totalPoints = Number(delta.totalPoints);
+            previousPoints = Math.max(0, totalPoints - Number(delta.points));
+          }
+          peakPoints = Math.max(peakPoints, totalPoints, Number(delta.peakPoints || 0));
+          if (delta.gameRunId === gameRunId) break;
+        }
+      } else {
+        const totalResult = await query(
+          `SELECT COALESCE(SUM(points), 0) AS total_points
+           FROM player_season_runs
+           WHERE player_id = $1 AND season_id = $2 AND created_at <= $3`,
+          [viewerPlayerId, seasonRun.season_id, seasonRun.created_at]
+        );
+        totalPoints = Math.max(0, Number(totalResult.rows[0]?.total_points || 0));
+        previousPoints = Math.max(0, totalPoints - Number(seasonRun.points || 0));
+        peakPoints = totalPoints;
+      }
       const previousLevelId = getSeasonLevel(previousPoints).id;
       const totalLevelId = getSeasonLevel(totalPoints).id;
       const previousRank = seasonLevelRank(previousLevelId);
@@ -589,8 +610,8 @@ async function getGameRun(gameRunId, viewerPlayerId) {
         totalPoints,
         previousLevelId,
         levelId: totalLevelId,
-        peakPoints: totalPoints,
-        peakLevelId: totalLevelId,
+        peakPoints,
+        peakLevelId: getSeasonLevel(peakPoints).id,
         leveledUp: totalRank > previousRank,
         leveledDown: totalRank < previousRank,
         levelChanged: previousLevelId !== totalLevelId,
@@ -651,6 +672,9 @@ async function getGameRun(gameRunId, viewerPlayerId) {
     startedAt: run.started_at,
     endedAt: run.ended_at,
     endReason: run.end_reason,
+    ...(run.mode === 'challenge' && run.status === 'completed' &&
+      playersResult.rows.some(other => other.losses > viewerPlayer.losses)
+      ? { challengeWinnerBonus: shapeRoundRewardResponse(CHALLENGE_WINNER_BONUS) } : {}),
     completionBonus: run.status !== 'active' ? getCompletionBonus(viewerPlayer.wins) : null,
     player,
     season,

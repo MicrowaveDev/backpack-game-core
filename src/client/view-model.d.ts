@@ -687,6 +687,7 @@ export interface GameRunRunState {
   endedAt?: unknown;
   endReason?: unknown;
   completionBonus?: unknown;
+  challengeWinnerBonus?: unknown;
   player?: Record<string, unknown> | null;
   rounds?: unknown[];
   shopOffer?: unknown[];

@@ -2309,6 +2309,7 @@ function gameRunCompletionResultFrom(response) {
     endedAt: response.endedAt,
     endReason: response.endReason,
     completionBonus: response.completionBonus || null,
+    ...(response.challengeWinnerBonus ? { challengeWinnerBonus: response.challengeWinnerBonus } : {}),
     season: response.season || null,
     achievements: runArrayFrom(response.achievements),
     player: response.player || null,

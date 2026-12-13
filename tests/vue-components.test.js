@@ -82,6 +82,8 @@ test('[vue] ArtifactGridBoard keeps product dimensions and imagery injectable', 
 
 test('[vue] RunCompleteScreen exposes the rich product-neutral completion contract', () => {
   assert.equal(RunCompleteScreen.name, 'RunCompleteScreen');
+  assert.match(RunCompleteScreen.template, /<slot name="record" :summary="summary"/);
+  assert.match(RunCompleteScreen.template, /<slot name="breakdown" :season="summary.season"/);
   assert.match(RunCompleteScreen.template, /run-season-card/);
   assert.match(RunCompleteScreen.template, /run-achievement-list/);
   assert.match(RunCompleteScreen.template, /\$emit\('primary'\)/);
