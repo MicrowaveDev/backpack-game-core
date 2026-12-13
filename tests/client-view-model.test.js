@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  shapeRecipeCatalog,
   assetPackAvailabilityLabel,
   assetPackIsActive,
   assetRollErrorViewState,
@@ -1637,4 +1638,21 @@ test('[client-view-model] summarizes asset roll feedback', () => {
     lines: [{ key: 'text', type: 'text', text: 'Mooncap · Rare' }]
   });
   assert.equal(shapeAssetRollResultPanel({ status: 'success', labels }), null);
+});
+
+test('recipe catalog keeps missing links, multiplicities and source counts without recursive expansion', () => {
+  const artifacts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const rows = shapeRecipeCatalog({ artifacts, recipes: [
+    { resultArtifactId: 'b', ingredientArtifactIds: ['a','a'] },
+    { resultArtifactId: 'c', ingredientArtifactIds: ['b','a','missing'] }
+  ], sources: { bag: ['a','a'], offers: ['a','b','unknown'] } });
+  assert.deepEqual(rows.get('a').results, ['b','c']);
+  assert.deepEqual(rows.get('a').counts, { bag: 2, offers: 1 });
+  assert.deepEqual(rows.get('b').ingredients, ['a','a']);
+  assert.deepEqual(rows.get('b').results, ['c']);
+  assert.equal(rows.get('c').artifact, artifacts[2]);
+  assert.equal(rows.get('missing').artifact, null);
+  assert.deepEqual(rows.get('missing').counts, { bag: 0, offers: 0 });
+  assert.equal(rows.size, 4);
+  assert.equal(shapeRecipeCatalog({ artifacts: [], recipes: [] }).size, 0);
 });

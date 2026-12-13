@@ -29,7 +29,7 @@ function surface() {
   };
 }
 
-function fixture(t, { initialRows = [bag, stored], save, origin = 100, canInteract, onSell, reactiveState = false, isLockedBag, getShopRows, onPurchase } = {}) {
+function fixture(t, { initialRows = [bag, stored], save, origin = 100, canInteract, ignoreEvent, onSell, reactiveState = false, isLockedBag, getShopRows, onPurchase } = {}) {
   let rows = structuredClone(initialRows);
   const calls = [];
   const committed = [];
@@ -54,7 +54,7 @@ function fixture(t, { initialRows = [bag, stored], save, origin = 100, canIntera
       const result = save ? await save(next) : true;
       if (result !== false && result !== null) rows = next;
       return result;
-    }, onCommitted: (event) => committed.push(event), canInteract, onSell, isLockedBag, getShopRows, onPurchase, getSellPrice: () => 1, document: doc, win });
+    }, onCommitted: (event) => committed.push(event), canInteract, ignoreEvent, onSell, isLockedBag, getShopRows, onPurchase, getSellPrice: () => 1, document: doc, win });
   interaction.attach(root);
   t.after(() => interaction.detach());
   const target = (id, rect = { left: 20, top: 20, width: 40, height: 80 }) => {
@@ -745,4 +745,22 @@ test('repeated rotation advances from the draft orientation and commits when it 
   await f.interaction.rotate();
   await f.interaction.rotate();
   assert.equal(f.getRows()[0].rotated, 0);
+});
+
+test('overlay events preserve a selection even over occupied cells and leave normal dismissal intact', t => {
+  const f = fixture(t, { ignoreEvent: e => e.overlay });
+  f.interaction.select(stored.id);
+  f.interaction.state.contextMenuOpen = true;
+  f.root.emit('pointerdown', { ...f.point(0, 0), overlay: true });
+  f.root.emit('pointerup', f.point(1, 1));
+  f.root.emit('click', { overlay: true });
+  f.doc.emit('keydown', { key: 'Escape', overlay: true });
+  assert.equal(f.interaction.state.selectedId, stored.id);
+  assert.equal(f.interaction.state.contextMenuOpen, true);
+  assert.deepEqual(f.calls, []);
+  f.doc.emit('keydown', { key: 'Escape' });
+  assert.equal(f.interaction.state.selectedId, '');
+  f.interaction.select(stored.id);
+  f.root.emit('click');
+  assert.equal(f.interaction.state.selectedId, '');
 });

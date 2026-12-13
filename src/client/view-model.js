@@ -3053,3 +3053,26 @@ export function shapeAssetRollResultPanel(input = {}, {
     lines: feedback.text ? [{ key: 'text', type: 'text', text: feedback.text }] : []
   };
 }
+
+// Presence is descriptive only. Placement, adjacency and consumption belong to fusion rules.
+export function shapeRecipeCatalog({ artifacts, recipes, sources = {} }) {
+  const entries = new Map();
+  function entry(id) {
+    if (!entries.has(id)) {
+      entries.set(id, { id, artifact: null, ingredients: [], results: [], counts: {} });
+    }
+    return entries.get(id);
+  }
+  for (const item of artifacts) entry(item.id).artifact = item;
+  for (const { resultArtifactId, ingredientArtifactIds } of recipes) {
+    const result = entry(resultArtifactId);
+    result.ingredients.push(...ingredientArtifactIds);
+    for (const id of new Set(ingredientArtifactIds)) entry(id).results.push(resultArtifactId);
+  }
+  for (const [key, ids] of Object.entries(sources)) {
+    const counts = new Map();
+    for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
+    for (const row of entries.values()) row.counts[key] = counts.get(row.id) || 0;
+  }
+  return entries;
+}
