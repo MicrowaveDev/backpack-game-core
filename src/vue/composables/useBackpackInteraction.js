@@ -13,7 +13,7 @@ export function createBackpackInteraction({
   state = createBackpackInteractionState(), getRows, getArtifact,
   columns = 6, getHeight = () => 6, commitRows, onCommitted = () => {},
   isLockedBag = () => false, canInteract = () => true, onSell = null, canSellItem = () => true, getSellPrice = () => null, document: doc = globalThis.document,
-  getShopRows = () => [], onPurchase = null,
+  getShopRows = () => [], onPurchase = null, ignoreEvent = () => false,
   win = globalThis.window
 }) {
   let root = null;
@@ -266,6 +266,7 @@ export function createBackpackInteraction({
       && getBackpackItemCells(row, getArtifact(row.artifactId)).includes(`${cell.x}:${cell.y}`));
   }
   function onPointerDown(event) {
+    if (ignoreEvent(event)) return;
     suppressClickUntil = 0;
     if (blocked() || pointer || event.isPrimary === false || (event.button != null && event.button !== 0)) return;
     const pendingDraft = state.rotationDraft;
@@ -408,13 +409,16 @@ export function createBackpackInteraction({
     }
   }
   function onClick(event) {
+    if (ignoreEvent(event)) return;
     if (Date.now() < suppressClickUntil && !event.target?.closest?.('.backpack-interaction-action, [data-backpack-context-action]')) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (state.selectedId && !event.target?.closest?.('[data-backpack-interaction-board], [data-backpack-row-id], [data-backpack-context-action], .backpack-interaction-controls, [data-backpack-drop-zone], .artifact-container-zone, .sell-zone')) cancel();
   }
   function onOutsidePointerDown(event) {
+    if (ignoreEvent(event)) return;
     if (!pointer && state.selectedId && root?.contains && !root.contains(event.target)) cancel();
   }
   function onKey(event) {
+    if (ignoreEvent(event)) return;
     if (event.key === 'Escape') cancel();
     if (event.key?.toLowerCase() === 'r' && state.selectedId
       && !event.target?.closest?.('input, textarea, select, [contenteditable=true]')) { event.preventDefault(); void rotate(); }

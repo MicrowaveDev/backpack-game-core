@@ -113,6 +113,7 @@ export interface MushroomPlayerServicePort {
 export interface MushroomRunServicePortOptions {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number }>;
   withTransaction: <T>(fn: (client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number }> }) => Promise<T>) => Promise<T>;
+  readSeasonDeltas?: (playerId: string, seasonId: string, through: unknown) => Promise<Array<{ gameRunId: string; points: number; totalPoints?: number | null; peakPoints?: number | null }>>;
   challengeWinnerBonus: Record<string, unknown>;
   getEligibleCharacterItems: (characterId: string, level: number) => unknown[];
   dailyBattleLimit: number;

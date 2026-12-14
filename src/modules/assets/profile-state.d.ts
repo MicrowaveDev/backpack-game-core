@@ -138,9 +138,13 @@ export function createProfileAssetState(input?: {
   instances?: Array<Record<string, unknown>>;
   equipped?: Array<Record<string, unknown>>;
 }): ProfileAssetState;
+export function isWindowFrameId(id: unknown): boolean;
+export function isWindowFrame(asset: unknown): boolean;
+export function isCharacterPortrait(asset: unknown): boolean;
 export function profileAssetIsFree(asset?: Record<string, unknown> | null): boolean;
 export function profileAssetIsOwned(asset?: Record<string, unknown> | null, state?: ProfileAssetState): boolean;
 export function validateProfileAssetEquipment(input?: {
+  playerId?: string;
   asset?: Record<string, unknown> | null;
   instance?: ProfileAssetInstance | Record<string, unknown> | null;
 }): ProfileAssetEquipmentValidation;

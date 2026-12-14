@@ -687,6 +687,7 @@ export interface GameRunRunState {
   endedAt?: unknown;
   endReason?: unknown;
   completionBonus?: unknown;
+  challengeWinnerBonus?: unknown;
   player?: Record<string, unknown> | null;
   rounds?: unknown[];
   shopOffer?: unknown[];
@@ -1662,3 +1663,16 @@ export function shapeAssetRollResultPanel(
     testId?: string;
   }
 ): AssetRollResultPanel | null;
+
+/** One recipe per result. Unknown references retain their id and a null artifact. */
+export function shapeRecipeCatalog<T extends { id: string }>(input: {
+  artifacts: readonly T[];
+  recipes: readonly { resultArtifactId: string; ingredientArtifactIds: readonly string[] }[];
+  sources?: Record<string, readonly string[]>;
+}): Map<string, {
+  id: string;
+  artifact: T | null;
+  ingredients: string[];
+  results: string[];
+  counts: Record<string, number>;
+}>;

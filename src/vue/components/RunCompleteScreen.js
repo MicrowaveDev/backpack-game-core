@@ -41,6 +41,7 @@ export const RunCompleteScreen = {
           <p class="run-end-reason">{{ summary.reason }}</p>
         </div>
 
+        <slot name="record" :summary="summary" />
         <div v-if="timeline.length" class="run-complete-record" :aria-label="summary.timelineLabel || null">
           <span
             v-for="round in timeline"
@@ -104,6 +105,7 @@ export const RunCompleteScreen = {
               <span class="run-season-next">{{ summary.season.nextText }}</span>
             </div>
           </div>
+          <slot name="breakdown" :season="summary.season" />
         </section>
 
         <section v-if="achievements.length" class="run-achievements" :aria-label="summary.achievements.title">

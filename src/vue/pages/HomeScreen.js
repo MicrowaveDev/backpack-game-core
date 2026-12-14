@@ -1,10 +1,9 @@
+import { WalletPanel, walletComputed } from '../components/WalletPanel.js';
 import { defineAsyncComponent } from 'vue/dist/vue.esm-bundler.js';
 import {
-  formatWalletBundlePrice as formatCoreWalletBundlePrice,
   shapeAssetPackCardRows,
   shapeAssetRollResultPanel,
   summarizeAssetRollFeedback,
-  summarizeWalletPurchaseSurface,
   summarizeAssetRollPacks
 } from '@microwavedev/backpack-game-core/client-view-model';
 import { AssetRollResultPanel, GachaPackCardList } from '../components.js';
@@ -58,6 +57,7 @@ export const HomeScreen = {
     };
   },
   components: {
+    WalletPanel,
     AssetRollResultPanel,
     GachaPackCardList,
     ArtifactGridBoard: defineAsyncComponent(() => (
@@ -87,25 +87,6 @@ export const HomeScreen = {
     },
     toggleWalletShop() {
       this.walletShopOpen = !this.walletShopOpen;
-      if (this.walletShopOpen && (!this.walletBundles.length || this.state.walletBundlesSurface !== this.walletSurface)) {
-        this.$emit('load-wallet-bundles', { surface: this.walletSurface });
-      }
-    },
-    handleWalletPurchase(bundle) {
-      this.$emit('purchase-wallet', {
-        bundleId: bundle.id,
-        provider: bundle.provider,
-        surface: this.walletSurface
-      });
-    },
-    walletProviderLabel(provider) {
-      return this.t[`walletProvider_${provider}`] || provider;
-    },
-    formatWalletBundlePrice(bundle) {
-      return formatCoreWalletBundlePrice(bundle);
-    },
-    paymentSupportEntries() {
-      return this.walletPurchaseSurface.supportEntries;
     },
     localizedName(value) {
       if (value && typeof value === 'object') return value[this.state.lang] || value.en || Object.values(value)[0] || '';
@@ -290,41 +271,7 @@ export const HomeScreen = {
       const entry = this.state.leaderboard.find(e => e.id === id);
       return entry?.rank || null;
     },
-    walletBalance() {
-      return this.walletPurchaseSurface.balance;
-    },
-    walletSurface() {
-      return this.resolveWalletSurface?.() || 'web';
-    },
-    walletBundles() {
-      return this.walletPurchaseSurface.bundles;
-    },
-    walletPurchaseStatusText() {
-      return this.walletPurchaseSurface.statusText;
-    },
-    walletPurchaseSurface() {
-      return summarizeWalletPurchaseSurface({
-        wallet: this.state.bootstrap?.wallet,
-        player: this.state.bootstrap?.player,
-        bundles: this.state.walletBundles,
-        bundleSurface: this.state.walletBundlesSurface,
-        surface: this.walletSurface,
-        status: this.state.walletPurchaseStatus,
-        support: this.state.appConfig?.paymentSupport || {},
-        labels: {
-          support: this.t.walletSupport,
-          terms: this.t.walletTerms,
-          status: {
-            opening: this.t.walletPayment_opening,
-            opened: this.t.walletPayment_opened,
-            pending: this.t.walletPayment_pending,
-            confirmed: this.t.walletPayment_confirmed,
-            expired: this.t.walletPayment_expired,
-            failed: this.t.walletPayment_failed
-          }
-        }
-      });
-    },
+    ...walletComputed,
     assetRollFeedback() {
       const status = this.state.assetRollStatus;
       if (!status) return null;
@@ -836,24 +783,9 @@ export const HomeScreen = {
                   <strong>{{ t.walletShopTitle }}</strong>
                   <button class="ghost home-wallet-shop-close" :aria-label="t.close" @click="walletShopOpen = false">×</button>
                 </div>
-                <p v-if="state.walletBundlesLoading" class="home-wallet-shop-note">{{ t.loading }}</p>
-                <div v-else-if="walletBundles.length" class="home-wallet-bundles">
-                  <button
-                    v-for="bundle in walletBundles"
-                    :key="bundle.provider + ':' + bundle.id"
-                    class="home-wallet-bundle"
-                    @click="handleWalletPurchase(bundle)"
-                  >
-                    <strong>+{{ bundle.walletAmount }}</strong>
-                    <span>{{ walletProviderLabel(bundle.provider) }} · {{ formatWalletBundlePrice(bundle) }}</span>
-                  </button>
-                </div>
-                <p v-else class="home-wallet-shop-note">{{ t.walletBundlesUnavailable }}</p>
-                <p class="home-wallet-shop-note">{{ t.walletPaymentNote }}</p>
-                <p v-if="walletPurchaseStatusText" class="home-wallet-shop-status">{{ walletPurchaseStatusText }}</p>
-                <div v-if="paymentSupportEntries().length" class="home-wallet-links">
-                  <a v-for="link in paymentSupportEntries()" :key="link.label" :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
-                </div>
+                <WalletPanel :state="state" :t="t" :resolve-wallet-surface="resolveWalletSurface"
+                  @load-wallet-bundles="$emit('load-wallet-bundles', $event)"
+                  @purchase-wallet="$emit('purchase-wallet', $event)" />
               </div>
             </span>
             <span>{{ t.battleLimit }} <strong>{{ battleLimitText }}</strong></span>

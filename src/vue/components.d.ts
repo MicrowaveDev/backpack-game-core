@@ -51,3 +51,6 @@ export declare const GachaPackCardList: VueComponentOption;
 export declare const BackpackInteractionControls: VueComponentOption;
 
 export declare const BackpackSaleAction: VueComponentOption;
+export declare const GameDialog: VueComponentOption;
+export declare const ActivityFeed: VueComponentOption;
+export declare const WalletPanel: VueComponentOption;

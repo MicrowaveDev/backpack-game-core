@@ -30,6 +30,8 @@ import {
   createProfileAssetInstanceDraft,
   createProfileAssetPurchaseSpendMutation,
   createProfileAssetState,
+  isCharacterPortrait,
+  isWindowFrameId,
   normalizeProfileAssetInstanceRow,
   profileAssetAcquisitionSource,
   profileAssetInstanceDraftToRow,
@@ -336,7 +338,8 @@ async function getRuntimeAssetCatalog({ client = null, planAssetVisibility = 'ru
 
   return [
     ...staticAssets,
-    ...planRows.rows.map((row) => rowToPlanAsset(row, packIdsByAssetId.get(row.asset_id) || []))
+    ...planRows.rows.filter(row => !isWindowFrameId(row.asset_id))
+      .map((row) => rowToPlanAsset(row, packIdsByAssetId.get(row.asset_id) || []))
   ];
 }
 
@@ -587,6 +590,12 @@ async function getRuntimeAssetPack(packId, { client = null } = {}) {
   return (await getRuntimeAssetPacks({ client })).find((pack) => pack.id === packId) || null;
 }
 
+// Keep the full invalid configuration for diagnostics and mutation validation.
+// Removing individual items would silently change the advertised odds.
+function containsWindowFrame(pack) {
+  return pack.items?.some(item => isWindowFrameId(item?.assetId));
+}
+
 async function getAssetPacksForPlayer(playerId) {
   const [packs, catalog, ownedRows, rollRows, equippedRows] = await Promise.all([
     getRuntimeAssetPacks(),
@@ -611,7 +620,7 @@ async function getAssetPacksForPlayer(playerId) {
   ]);
   const ownedAssetIds = new Set(ownedRows.rows.map((row) => row.asset_id));
   const equippedAssetInstanceIds = new Set(equippedRows.rows.map((row) => row.asset_instance_id));
-  return packs.map((pack) => shapeAssetPack(pack, {
+  return packs.filter(pack => !containsWindowFrame(pack)).map((pack) => shapeAssetPack(pack, {
     ownedAssetIds,
     activeAssetRows: ownedRows.rows,
     equippedAssetInstanceIds,
@@ -820,7 +829,7 @@ async function purchaseAsset(playerId, assetId, {
   idempotencyKey = null
 } = {}) {
   const asset = await getRuntimeAssetById(assetId);
-  if (!asset) throw httpError('Unknown asset', 404);
+  if (!isCharacterPortrait(asset)) throw httpError('Unknown asset', 404);
   const policy = assetPolicy(asset);
   if (!policy.purchaseAvailable) {
     throw httpError('Direct purchase is unavailable for this asset', 403);
@@ -869,7 +878,7 @@ async function purchaseAsset(playerId, assetId, {
 
 async function equipAsset(playerId, assetId) {
   const asset = await getRuntimeAssetById(assetId);
-  if (!asset) throw httpError('Unknown asset', 404);
+  if (!isCharacterPortrait(asset)) throw httpError('Unknown asset', 404);
 
   return withWalletMutationLock(playerId, () => withTransaction(async (client) => {
     let instance = null;
@@ -1356,13 +1365,13 @@ async function rollAssetPack(playerId, packId, {
 
 function getPackOdds(packId) {
   const pack = getAssetPack(packId);
-  if (!pack) throw httpError('Unknown asset pack', 404);
+  if (!pack || containsWindowFrame(pack)) throw httpError('Unknown asset pack', 404);
   return shapeAssetPack(pack, { includeAssets: true });
 }
 
 async function getPackOddsForRuntime(packId) {
   const pack = await getRuntimeAssetPack(packId);
-  if (!pack) throw httpError('Unknown asset pack', 404);
+  if (!pack || containsWindowFrame(pack)) throw httpError('Unknown asset pack', 404);
   const catalog = await getRuntimeAssetCatalog();
   return shapeAssetPack(pack, { includeAssets: true, catalog });
 }

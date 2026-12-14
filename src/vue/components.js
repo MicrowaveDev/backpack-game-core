@@ -2,6 +2,7 @@ function nonEmptyArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+export { GameDialog } from "./components/GameDialog.js";
 export { AchievementBadge } from './components/AchievementBadge.js';
 export { ArtifactCatalogBrowser } from './components/ArtifactCatalogBrowser.js';
 export { ArtifactGridBoard } from './components/ArtifactGridBoard.js';
@@ -994,3 +995,5 @@ export const GachaPackCardList = {
 export { BackpackInteractionControls } from './components/BackpackInteractionControls.js';
 
 export { BackpackSaleAction } from './components/BackpackSaleAction.js';
+export { ActivityFeed } from './components/ActivityFeed.js';
+export { WalletPanel } from './components/WalletPanel.js';

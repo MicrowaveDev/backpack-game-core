@@ -109,6 +109,8 @@ export declare function createBackpackInteraction(options: {
   onCommitted?: (change: { action: 'place' | 'rotate' | 'unplace'; item: import('../modules/loadout/interaction-placement.js').BackpackInteractionRow; rows: import('../modules/loadout/interaction-placement.js').BackpackInteractionRow[]; previousRows: import('../modules/loadout/interaction-placement.js').BackpackInteractionRow[] }) => unknown;
   isLockedBag?: (row: import('../modules/loadout/interaction-placement.js').BackpackInteractionRow) => boolean;
   canInteract?: () => boolean;
+  /** Skip pointer starts, clicks and shortcuts owned by other surfaces. Active drags still receive cleanup. */
+  ignoreEvent?: (event: PointerEvent | MouseEvent | KeyboardEvent) => boolean;
   getShopRows?: () => BackpackShopOffer[];
   onPurchase?: (offer: BackpackShopOffer, placement: { x: number; y: number; rotated: number }) => Promise<unknown> | unknown;
   onSell?: (item: import('../modules/loadout/interaction-placement.js').BackpackInteractionRow) => Promise<unknown> | unknown;

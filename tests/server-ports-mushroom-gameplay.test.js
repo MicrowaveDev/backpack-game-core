@@ -789,3 +789,33 @@ test('[server-port][mushroom gameplay] assembles player state through injected s
   assert.equal(state.season.recentAchievements[0].id, 'first_win');
   assert.ok(queries.some((entry) => /player_season_progress/.test(entry.sql)));
 });
+
+test('run recap preserves per-run floors and peaks, with a bonus only for the challenge winner', async () => {
+  const rows = {
+    game_runs: [{ id: 'end', status: 'completed', mode: 'challenge' }],
+    game_run_players: [{ player_id: 'a', losses: 1 }, { player_id: 'b', losses: 3 }],
+    player_season_runs: [{ points: -4, season_id: 'season' }]
+  };
+  const service = createMushroomRunServicePort(new Proxy({
+    query: async sql => {
+      const result = rows[sql.match(/FROM (\w+)/)[1]] || [];
+      return { rows: result, rowCount: result.length };
+    },
+    challengeWinnerBonus: { spore: 12, mycelium: 8 },
+    readSeasonDeltas: async () => [
+      { points: -2 }, { points: 26 }, { gameRunId: 'end', points: -4 }, { points: 90 }
+    ],
+    getEarnedRunAchievements: () => [],
+    getSeasonLevel: points => ({ id: points >= 25 ? 'silver' : 'bronze' }),
+    seasonLevelRank: level => Number(level === 'silver')
+  }, { get: (target, key) => target[key] ?? (() => null) }));
+  const result = await service.getGameRun('end', 'a');
+  assert.equal(result.season.totalPoints, 22);
+  assert.equal(result.season.peakPoints, 26);
+  assert.equal(result.season.peakLevelId, 'silver');
+  assert.equal(result.season.leveledDown, true);
+  assert.deepEqual(result.challengeWinnerBonus, { spore: 12, mycelium: 8 });
+  assert.equal((await service.getGameRun('end', 'b')).challengeWinnerBonus, undefined);
+  rows.game_run_players[1].losses = 1;
+  assert.equal((await service.getGameRun('end', 'a')).challengeWinnerBonus, undefined);
+});

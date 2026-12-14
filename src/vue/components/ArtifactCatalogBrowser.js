@@ -5,6 +5,7 @@ function nonEmptyArray(value) {
 export const ArtifactCatalogBrowser = {
   name: 'ArtifactCatalogBrowser',
   props: {
+    artifactLabel: Function,
     groups: {
       type: Array,
       default: () => []
@@ -288,13 +289,14 @@ export const ArtifactCatalogBrowser = {
           :data-selected-result-artifact-id="recipeResultId || null"
         >
           <h4>{{ labelIngredients }}</h4>
-          <div :class="recipeFlowClass" aria-hidden="true">
+          <div :class="recipeFlowClass">
             <div :class="recipeIngredientsClass">
               <button
                 v-for="(ingredient, ingredientIndex) in recipeIngredients"
                 :key="artifactKey(ingredient, ingredientIndex, 'ingredient')"
                 type="button"
                 :class="recipeArtifactClass"
+                :aria-label="artifactLabel?.(ingredient) || null"
                 :data-artifact-id="artifactId(ingredient) || null"
                 @click="emitSelectItem(artifactId(ingredient), $event)"
               >
@@ -311,6 +313,7 @@ export const ArtifactCatalogBrowser = {
             <button
               type="button"
               :class="recipeResultClass"
+              :aria-label="artifactLabel?.(recipeResult) || null"
               :data-artifact-id="recipeResultId || null"
               @click="emitSelectItem(recipeResultId, $event)"
             >

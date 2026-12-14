@@ -1,6 +1,7 @@
 export const SettingsScreen = {
   name: 'SettingsScreen',
   props: {
+    saving: Boolean,
     settings: { type: Object, required: true },
     tutorialReplayPending: { type: Boolean, default: false },
     mobileActionsMode: { type: String, default: 'auto' },
@@ -67,7 +68,7 @@ export const SettingsScreen = {
       </label>
 
       <div class="setting-actions">
-        <button class="primary setting-save" type="button" @click="$emit('save')">{{ labels.save }}</button>
+        <button class="primary setting-save" :disabled="saving" type="button" @click="$emit('save')">{{ labels.save }}</button>
       </div>
     </section>
   `
